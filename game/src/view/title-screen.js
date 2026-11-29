@@ -11,15 +11,29 @@ import { drawMiniWheel } from './hud.js';
 export const MENU_ITEMS = ['VERSUS — 2 PLAYERS', 'CPU VERSUS', 'CAMPAIGN', 'CODEX — MOVES & CONTROLS'];
 export const DIFFS = ['Easy', 'Normal', 'Hard'];
 
-export function drawTitleScreen(ctx, ui, step) {
-  ctx.fillStyle = '#140b06';
-  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  // Warm market glow behind the title.
-  const glow = ctx.createRadialGradient(640, 120, 10, 640, 120, 420);
-  glow.addColorStop(0, 'rgba(255,179,71,0.25)');
-  glow.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, VIEW_W, 420);
+export function drawTitleScreen(ctx, ui, step, opts = {}) {
+  if (opts.backdrop) {
+    // Backdrop mode: the title UI floats over a live fight scene (used by
+    // the title shot, where a blocked heavy freezes behind the menu). The
+    // panels are translucent so the guard arc, sparks and callouts read
+    // through, and the text stays on top, crisp.
+    ctx.fillStyle = 'rgba(20,11,6,0.45)';
+    ctx.fillRect(0, 0, VIEW_W, 162);
+    ctx.fillStyle = 'rgba(20,11,6,0.48)';
+    ctx.fillRect(64, 190, 452, 340);
+    ctx.fillRect(588, 190, 628, 340);
+    ctx.fillStyle = 'rgba(20,11,6,0.55)';
+    ctx.fillRect(0, 534, VIEW_W, 186);
+  } else {
+    ctx.fillStyle = '#140b06';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    // Warm market glow behind the title.
+    const glow = ctx.createRadialGradient(640, 120, 10, 640, 120, 420);
+    glow.addColorStop(0, 'rgba(255,179,71,0.25)');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, VIEW_W, 420);
+  }
 
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffd23c';
@@ -65,6 +79,11 @@ export function drawTitleScreen(ctx, ui, step) {
   ctx.font = '800 20px system-ui, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText('CAMPAIGN LADDER', 600, 208);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#ffd23c';
+  ctx.font = '800 18px system-ui, sans-serif';
+  ctx.fillText(`${ui.campaignRung} / ${RIVALS.length} BEATEN`, 1184, 208);
+  ctx.textAlign = 'left';
   RIVALS.forEach((r, i) => {
     const y = 238 + i * 62;
     const state = i < ui.campaignRung ? 'BEATEN' : i === ui.campaignRung ? 'NEXT DUEL' : 'LOCKED';
@@ -89,7 +108,7 @@ export function drawTitleScreen(ctx, ui, step) {
   ctx.fillStyle = 'rgba(255,255,255,0.55)';
   ctx.font = '700 15px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('4 FIGHTERS · 20 MOVES · 3 STAGES · 4-RIVAL CAMPAIGN', 640, 706);
+  ctx.fillText('4 FIGHTERS · 24 MOVES · 3 STAGES · 4-RIVAL CAMPAIGN', 640, 706);
   FIGHTERS.forEach((def, i) => {
     const x = 240 + i * 270;
     drawFighterPreview(ctx, def, x, 650, 0.52, { step });

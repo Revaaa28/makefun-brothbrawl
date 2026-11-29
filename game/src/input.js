@@ -6,18 +6,21 @@
 export const P1_KEYS = {
   left: 'KeyA', right: 'KeyD', jump: 'KeyW', guard: 'KeyS',
   jab: 'KeyF', heavy: 'KeyG', sweep: 'KeyV', upper: 'KeyT', special: 'KeyH',
+  throw: 'KeyR',
 };
 export const P2_KEYS = {
   left: 'ArrowLeft', right: 'ArrowRight', jump: 'ArrowUp', guard: 'ArrowDown',
   jab: 'KeyK', heavy: 'KeyL', sweep: 'KeyM', upper: 'KeyU', special: 'KeyO',
+  throw: 'KeyP',
 };
 
-export const ACTION_FIELDS = ['jab', 'heavy', 'sweep', 'upper', 'special'];
+export const ACTION_FIELDS = ['jab', 'heavy', 'sweep', 'upper', 'special', 'throw'];
 
 export function emptyIntent() {
   return {
     left: false, right: false, jump: false, guard: false,
     jab: false, heavy: false, sweep: false, upper: false, special: false,
+    throw: false,
   };
 }
 

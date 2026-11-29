@@ -28,6 +28,8 @@ function chooseMove(brain, f, foe) {
   const inRange = (m) => gap <= m.reach + 8;
   const r = brain.rng;
   if (brain.params.aggression > 0 && r() < 0.22 && f.meter >= 50 && inRange(moves.special)) return 'special';
+  // A throw when nose-to-nose: it beats a guard, loses to a live attack.
+  if (gap <= (moves.throw?.reach ?? 48) + 8 && r() < 0.30) return 'throw';
   if (inRange(moves.heavy) && r() < 0.45) return 'heavy';
   if (inRange(moves.upper) && foe.y > 0 && r() < 0.7) return 'upper';
   if (inRange(moves.sweep) && r() < 0.35) return 'sweep';
@@ -99,7 +101,7 @@ export function brainIntent(brain, f, foe, habits, playerId) {
 }
 
 function idleIntent(f, foe) {
-  const intent = { left: false, right: false, jump: false, guard: false, jab: false, heavy: false, sweep: false, upper: false, special: false };
+  const intent = { left: false, right: false, jump: false, guard: false, jab: false, heavy: false, sweep: false, upper: false, special: false, throw: false };
   return intent;
 }
 

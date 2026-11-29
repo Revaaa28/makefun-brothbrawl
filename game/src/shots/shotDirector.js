@@ -15,6 +15,7 @@ import { handleFeelEvent } from '../feel/feelDirector.js';
 import { ageSparks, spawnStar, spawnBurst } from '../feel/sparks.js';
 import { addCallout, clearCallouts } from '../feel/callouts.js';
 import { makeAutopilot, autopilotIntents, noteAutopilotHit } from './autopilot.js';
+import { roundStats } from '../view/ledger-screen.js';
 
 // Drain one step's events into feel + audio + the match log.
 function drainEvents(game, events) {
@@ -24,7 +25,8 @@ function drainEvents(game, events) {
       game.match.log.push({ type: 'hit', round: game.match.round, attacker: e.attacker.def.id, move: e.move.name, damage: e.damage, counter: e.counter });
       if (game.auto) noteAutopilotHit(game.auto, game.match.step);
     }
-    if (e.type === 'block') game.match.log.push({ type: 'block', round: game.match.round, attacker: e.attacker.def.id, move: e.move.name, chip: e.chip });
+    if (e.type === 'block') game.match.log.push({ type: 'block', round: game.match.round, attacker: e.attacker.def.id, victim: e.victim.def.id, move: e.move.name, chip: e.chip });
+    if (e.type === 'throw') game.match.log.push({ type: 'throw', round: game.match.round, attacker: e.attacker.def.id, move: e.move.name, damage: e.damage, combo: e.combo });
     if (e.type === 'clash') game.match.log.push({ type: 'clash', round: game.match.round });
   }
   events.length = 0;
@@ -44,6 +46,7 @@ function stageCover(game, seed) {
   b.hp = 34; b.displayHp = 34; b.meter = 80;
   match.phase = 'fight'; match.phaseStep = 0;
   a.combo = 2; // the staged hit reads as the third of the combo
+  a.comboDamage = 23; // the two staged hits before it, same fiction as the combo count
   const slam = b.def.moves.special;
   const lash = a.def.moves.heavy;
   const events = [];
@@ -82,10 +85,14 @@ function stageCover(game, seed) {
   // number stays at the contact point.
   clearCallouts(game.feel.callouts);
   addCallout(game.feel.callouts, 'COUNTER!', 470, 320, '#ff5a3c', 40);
-  addCallout(game.feel.callouts, `-${landed.damage}`, cx + 40, FLOOR_Y - 196, '#ffe9a8', 34);
+  // The damage number sits on the victim's chest, clear of the combo
+  // callout: the longer "3 HITS! · 41 DMG" text now spans wider.
+  addCallout(game.feel.callouts, `-${landed.damage}`, cx + 110, FLOOR_Y - 210, '#ffe9a8', 34);
   // Combo count lives in the floating callouts only (HUD no longer draws
-  // it) — put it back at its feel-director spot, under the plaque.
-  addCallout(game.feel.callouts, `${a.combo} HITS!`, cx - 90, FLOOR_Y - 210, '#7fd4c8', 26);
+  // it) — put it back at its feel-director spot, under the plaque, with
+  // the combo's damage total so the hit reads as a scored sequence.
+  // Centred left of the contact point so it never touches the -18 number.
+  addCallout(game.feel.callouts, `${a.combo} HITS! · ${a.comboDamage} DMG`, cx - 160, FLOOR_Y - 210, '#7fd4c8', 26);
   // Keep the narration, drop nothing else; freeze the frame.
   game.frozen = true;
   game.shotReady = true;
@@ -146,11 +153,60 @@ function stageRoster(game, seed) {
 
 function stageTitle(game, seed) {
   void seed;
-  game.screen = 'title';
+  // The title shot keeps the title menu + campaign ladder, but stages them
+  // over a live block freeze: BULUK's Cauldron Swing meets MEI's guard.
+  // The pair sits in the clear centre gap between the menu and the ladder
+  // so the guard arc, the chip floater and the contact sparks are never
+  // behind a panel; the fighters' bodies read through the translucent UI.
+  game.newVersus('mei', 'buluk', 'bridge');
+  const [a, b] = game.fighters; // a = MEI (defender), b = BULUK (attacker)
+  const match = game.match;
+  match.round = 1;
+  a.pips = 0; b.pips = 0;
+  match.timerSteps = 99 * 60;
+  a.x = 470; b.x = 640;
+  a.hp = 100; a.displayHp = 100; a.meter = 20;
+  b.hp = 112; b.displayHp = 112; b.meter = 80;
+  match.phase = 'fight'; match.phaseStep = 0;
+  const events = [];
+  beginMove(b, 'heavy', events);
+  const guardIntent = { left: false, right: false, jump: false, guard: true, jab: false, heavy: false, sweep: false, upper: false, special: false, throw: false };
+  let blocked = null;
+  for (let s = 0; s < 60 && !blocked; s += 1) {
+    stepFight(a, b, [guardIntent, emptyIntent()], events);
+    for (const e of events) {
+      if (e.type === 'block' && e.attacker === b) blocked = e;
+    }
+    drainEvents(game, events);
+    match.step += 1;
+  }
+  if (!blocked) {
+    game.shotError = 'title staging: no block landed';
+    return;
+  }
+  // Step a few more with the guard held: the attacker sinks into recovery
+  // — the punish window — while the defender is still in blockstun/guard.
+  for (let s = 0; s < 6; s += 1) {
+    stepFight(a, b, [guardIntent, emptyIntent()], events);
+    drainEvents(game, events);
+    match.step += 1;
+  }
+  // One narration, not three: clear the feel handler's BLOCKED/chip lines
+  // and write the block as a single pair of callouts.
+  clearCallouts(game.feel.callouts);
+  const cx = (a.x + b.x) / 2;
+  spawnStar(game.feel.sparks, cx, FLOOR_Y - 150, '#7ec8ff', 24);
+  spawnBurst(game.feel.sparks, cx, FLOOR_Y - 150, '#7ec8ff', 8, 4);
+  ageSparks(game.feel.sparks, 4);
+  addCallout(game.feel.callouts, 'BLOCKED! · PUNISH!', 640, 184, '#7ec8ff', 30);
+  addCallout(game.feel.callouts, `chip -${blocked.chip}`, cx, FLOOR_Y - 200, '#ffe9a8', 24);
   game.ui.menuIndex = 2; // CAMPAIGN highlighted
   game.ui.difficulty = 'Normal';
   game.ui.campaignRung = 2; // CILI, MEI beaten; KUKUS next; BULUK locked
   game.ui.blessings = ['Extra Broth'];
+  game.titleFight = true;
+  game.screen = 'title';
+  game.frozen = true;
   game.shotReady = true;
 }
 
@@ -186,8 +242,17 @@ function stageLedger(game, seed) {
         if (!biggest || e.damage > biggest.damage) {
           biggest = { round: match.round, attacker: e.attacker.def.name, move: e.move.name, damage: e.damage, counter: e.counter };
         }
+        match.log.push({ type: 'hit', round: match.round, attacker: e.attacker.def.id, move: e.move.name, damage: e.damage, counter: e.counter });
         noteAutopilotHit(game.auto, match.step);
       }
+      if (e.type === 'throw') {
+        match.log.push({ type: 'throw', round: match.round, attacker: e.attacker.def.id, move: e.move.name, damage: e.damage, combo: e.combo });
+        noteAutopilotHit(game.auto, match.step);
+      }
+      if (e.type === 'block') {
+        match.log.push({ type: 'block', round: match.round, attacker: e.attacker.def.id, victim: e.victim.def.id, move: e.move.name, chip: e.chip });
+      }
+      if (e.type === 'clash') match.log.push({ type: 'clash', round: match.round });
     }
     events.length = 0;
     steps += 1;
@@ -206,6 +271,7 @@ function stageLedger(game, seed) {
     winner, loser, rounds: match.round,
     turningPoint: turning,
     tell: tellLine(game.habits, loserSide),
+    roundStats: roundStats(game.match.log, winner.def.id),
     footer: 'F — REMATCH · T — TITLE',
   };
   game.screen = 'ledger';
@@ -217,6 +283,7 @@ export function buildShot(game, name, seed) {
   game.shotError = null;
   game.shotReady = false;
   game.frozen = false;
+  game.titleFight = false;
   if (name === 'cover') stageCover(game, seed);
   else if (name === 'coverb') stageCoverB(game, seed);
   else if (name === 'roster') stageRoster(game, seed);

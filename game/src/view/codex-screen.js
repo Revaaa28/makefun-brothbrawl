@@ -107,6 +107,7 @@ export function drawCodexScreen(ctx, ui, step) {
     ['Guard (hold)', P1_KEYS.guard, P2_KEYS.guard], ['Jab', P1_KEYS.jab, P2_KEYS.jab],
     ['Heavy', P1_KEYS.heavy, P2_KEYS.heavy], ['Sweep', P1_KEYS.sweep, P2_KEYS.sweep],
     ['Upper', P1_KEYS.upper, P2_KEYS.upper], ['Special (50 meter)', P1_KEYS.special, P2_KEYS.special],
+    ['Throw (beats guard)', P1_KEYS.throw, P2_KEYS.throw],
   ];
   ctx.font = '700 14px system-ui, sans-serif';
   ctx.fillStyle = 'rgba(255,255,255,0.55)';

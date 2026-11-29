@@ -24,7 +24,7 @@ import { drawFighter } from './view/fighters-art.js';
 import { drawHud, drawPlaque, drawBanner } from './view/hud.js';
 import { drawTitleScreen, MENU_ITEMS, DIFFS } from './view/title-screen.js';
 import { drawSelectScreen } from './view/select-screen.js';
-import { drawLedgerScreen } from './view/ledger-screen.js';
+import { drawLedgerScreen, roundStats } from './view/ledger-screen.js';
 import { drawCodexScreen } from './view/codex-screen.js';
 import { drawBlessingScreen } from './view/blessing-screen.js';
 import { makeSynth, synthApi } from './audio/synth.js';
@@ -178,6 +178,7 @@ function buildLedger() {
     winner, loser, rounds: match.round,
     turningPoint: turning,
     tell: tellLine(game.habits, loserSide),
+    roundStats: roundStats(match.log, match.winner.def.id),
     footer,
   };
   game.screen = 'ledger';
@@ -333,7 +334,11 @@ function stepFightScreen() {
       match.log.push({ type: 'hit', round: match.round, attacker: e.attacker.def.id, move: e.move.name, damage: e.damage, counter: e.counter });
       if (game.auto) noteAutopilotHit(game.auto, match.step);
     }
-    if (e.type === 'block') match.log.push({ type: 'block', round: match.round, attacker: e.attacker.def.id, move: e.move.name, chip: e.chip });
+    if (e.type === 'block') match.log.push({ type: 'block', round: match.round, attacker: e.attacker.def.id, victim: e.victim.def.id, move: e.move.name, chip: e.chip });
+    if (e.type === 'throw') {
+      match.log.push({ type: 'throw', round: match.round, attacker: e.attacker.def.id, move: e.move.name, damage: e.damage, combo: e.combo });
+      if (game.auto) noteAutopilotHit(game.auto, match.step);
+    }
     if (e.type === 'clash') match.log.push({ type: 'clash', round: match.round });
   }
 
@@ -387,8 +392,21 @@ function render() {
   ctx.translate(off.x, off.y);
 
   if (game.screen === 'title') {
-    drawStage(ctx, stageById(STAGES[1].id), s, 5);
-    drawTitleScreen(ctx, game.ui, s);
+    if (game.titleFight && game.fighters && game.match) {
+      // The title shot's live block freeze: the fight scene behind the
+      // translucent title UI.
+      const [a, b] = game.fighters;
+      drawStage(ctx, game.match.stage, s, 5);
+      drawFighter(ctx, a, { step: s, scale: 1.15 });
+      drawFighter(ctx, b, { step: s, scale: 1.15 });
+      drawSparks(ctx, game.feel.sparks);
+      drawTitleScreen(ctx, game.ui, s, { backdrop: true });
+      // The narration floats above the UI, or the translucent panels dim it.
+      drawCallouts(ctx, game.feel.callouts);
+    } else {
+      drawStage(ctx, stageById(STAGES[1].id), s, 5);
+      drawTitleScreen(ctx, game.ui, s);
+    }
   } else if (game.screen === 'select') {
     drawSelectScreen(ctx, game.ui, s);
   } else if (game.screen === 'codex') {
@@ -414,8 +432,8 @@ function render() {
         ctx.fill();
       }
     }
-    drawFighter(ctx, a, { step: s });
-    drawFighter(ctx, b, { step: s });
+    drawFighter(ctx, a, { step: s, scale: 1.15 });
+    drawFighter(ctx, b, { step: s, scale: 1.15 });
     drawSparks(ctx, game.feel.sparks);
     drawCallouts(ctx, game.feel.callouts);
     drawHud(ctx, a, b, match, s);
@@ -458,8 +476,8 @@ window.__game = {
       phase: m?.phase ?? null,
       round: m?.round ?? null,
       timer: m ? Math.ceil(m.timerSteps / 60) : null,
-      a: a ? { id: a.def.id, x: Math.round(a.x), hp: a.hp, state: a.state, pips: a.pips, meter: Math.round(a.meter) } : null,
-      b: b ? { id: b.def.id, x: Math.round(b.x), hp: b.hp, state: b.state, pips: b.pips, meter: Math.round(b.meter), mirror: !!b.mirror } : null,
+      a: a ? { id: a.def.id, x: Math.round(a.x), hp: a.hp, state: a.state, move: a.moveKey ?? null, pips: a.pips, meter: Math.round(a.meter) } : null,
+      b: b ? { id: b.def.id, x: Math.round(b.x), hp: b.hp, state: b.state, move: b.moveKey ?? null, pips: b.pips, meter: Math.round(b.meter), mirror: !!b.mirror } : null,
       winner: m?.winner?.def.id ?? null,
       log: m?.log.length ?? 0,
       shotReady: game.shotReady,

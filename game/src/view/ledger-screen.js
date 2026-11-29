@@ -16,6 +16,27 @@ function statRow(ctx, x, y, label, value, w = 460) {
   ctx.fillText(String(value), x + w, y);
 }
 
+// Per-round totals from the match log, for one fighter (the ledger's
+// winner, so the numbers add up to the ledger's own totals): hits (clean
+// hits and throws) and damage including chip through guard are the
+// fighter's own attacks; blocks are the fighter's own guards held.
+export function roundStats(log, fighterId) {
+  const per = {};
+  for (const e of log ?? []) {
+    if (e.type !== 'hit' && e.type !== 'throw' && e.type !== 'block') continue;
+    const r = e.round ?? 1;
+    per[r] ??= { round: r, hits: 0, damage: 0, blocks: 0 };
+    if (e.type === 'block') {
+      if (e.attacker === fighterId) per[r].damage += e.chip ?? 0;
+      if (e.victim === fighterId) per[r].blocks += 1;
+    } else if (e.attacker === fighterId) {
+      per[r].hits += 1;
+      per[r].damage += e.damage ?? 0;
+    }
+  }
+  return Object.keys(per).sort((a, b) => a - b).map((r) => per[r]);
+}
+
 export function drawLedgerScreen(ctx, ledger, step) {
   const w = ledger.winner;
   const l = ledger.loser;
@@ -63,6 +84,15 @@ export function drawLedgerScreen(ctx, ledger, step) {
   statRow(ctx, x, y, 'Counter hits', s.counters); y += 32;
   statRow(ctx, x, y, 'Specials thrown', s.specials); y += 32;
   statRow(ctx, x, y, 'Damage taken', s.damageTaken);
+
+  // Per-round breakdown, one line, so the match reads round by round.
+  const rs = ledger.roundStats ?? [];
+  if (rs.length) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.font = '700 17px system-ui, sans-serif';
+    ctx.fillText(`PER-ROUND — ${rs.map((r) => `R${r.round}: ${r.damage} dmg · ${r.hits} hits · ${r.blocks} blk`).join('    ')}`, 80, 566);
+  }
 
   // Turning point + tell coaching.
   ctx.textAlign = 'left';

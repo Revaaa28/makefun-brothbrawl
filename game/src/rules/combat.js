@@ -14,7 +14,7 @@ export function makeFighter(def, side, x) {
     hp: def.hp, maxHp: def.hp, displayHp: def.hp,
     meter: 0, facing: side === 0 ? 1 : -1,
     state: 'idle', stateStep: 0, move: null, moveKey: null,
-    hasHit: false, combo: 0, comboTimer: 0,
+    hasHit: false, combo: 0, comboTimer: 0, comboDamage: 0,
     pips: 0, ko: false, mirror: false,
     // run modifiers from blessings
     dmgBonus: 0, defense: 1, walkMult: 1, startupBonus: 0, meterStart: 0,
@@ -33,7 +33,7 @@ export function resetFighterForRound(f, x) {
   f.hp = f.maxHp; f.displayHp = f.maxHp;
   f.meter = f.meterStart ?? 0;
   f.state = 'idle'; f.stateStep = 0; f.move = null; f.moveKey = null;
-  f.hasHit = false; f.combo = 0; f.comboTimer = 0; f.ko = false;
+  f.hasHit = false; f.combo = 0; f.comboTimer = 0; f.comboDamage = 0; f.ko = false;
   f.projectiles = [];
 }
 
@@ -88,6 +88,7 @@ function applyHit(att, vic, move, opts, events) {
   vic.move = null; vic.moveKey = null;
   vic.combo = 0;
   att.combo += 1; att.comboTimer = 90;
+  att.comboDamage = (att.comboDamage ?? 0) + dmg;
   att.stats.bestCombo = Math.max(att.stats.bestCombo, att.combo);
   att.stats.hits += 1; att.stats.cleanHits += 1;
   att.stats.damageDealt += dmg; att.stats.cleanDamage += dmg;
@@ -105,6 +106,32 @@ function applyHit(att, vic, move, opts, events) {
     combo: att.combo, move, weight: move.kind,
   });
   return dmg;
+}
+
+// A throw: unblockable, close range, and it loses to a live attack.
+// The victim is tossed away from the thrower. No counter multiplier —
+// a throw is a read on a guarding opponent, not a punish on a wind-up.
+function applyThrow(att, vic, move, events) {
+  const dmg = move.dmg + (att.dmgBonus ?? 0);
+  vic.hp = Math.max(0, vic.hp - dmg);
+  vic.state = 'hitstun'; vic.stateStep = 0;
+  vic.move = null; vic.moveKey = null;
+  vic.combo = 0;
+  vic.x += Math.sign(vic.x - att.x || 1) * 70;
+  vic.x = Math.max(ARENA_LEFT, Math.min(ARENA_RIGHT, vic.x));
+  att.combo += 1; att.comboTimer = 90;
+  att.comboDamage = (att.comboDamage ?? 0) + dmg;
+  att.stats.bestCombo = Math.max(att.stats.bestCombo, att.combo);
+  att.stats.hits += 1; att.stats.cleanHits += 1;
+  att.stats.damageDealt += dmg; att.stats.cleanDamage += dmg;
+  vic.stats.damageTaken += dmg;
+  att.meter = Math.min(100, att.meter + dmg * METER_GAIN_DEALT);
+  vic.meter = Math.min(100, vic.meter + dmg * METER_GAIN_TAKEN);
+  if (vic.hp <= 0) vic.ko = true;
+  events.push({
+    type: 'throw', attacker: att, victim: vic, damage: dmg,
+    combo: att.combo, move,
+  });
 }
 
 function applyBlock(att, vic, move, events) {
@@ -129,6 +156,13 @@ function resolveHits(att, vic, events) {
   if (att.phaseBefore !== 'active') return;
   if (!inReach(att, vic)) return;
   att.hasHit = true;
+
+  // A throw cannot be blocked — but a live attack stuffs it on the spot.
+  if (att.move.throw) {
+    if (vic.state === 'attack') return; // stuffed: the attempt dies, no damage
+    applyThrow(att, vic, att.move, events);
+    return;
+  }
 
   const vicGuarding = vic.state === 'guard';
   // A guard only holds against a move coming from the front.
@@ -201,7 +235,7 @@ export function stepFight(a, b, inputs, events) {
     f.facing = f.x < foe.x ? 1 : -1;
     if (f.comboTimer > 0) {
       f.comboTimer -= 1;
-      if (f.comboTimer === 0) f.combo = 0;
+      if (f.comboTimer === 0) { f.combo = 0; f.comboDamage = 0; }
     }
     // Ghost (damage) bar eases toward real health every step.
     if (f.displayHp > f.hp) f.displayHp = Math.max(f.hp, f.displayHp - 0.55);
@@ -266,7 +300,7 @@ export function stepFight(a, b, inputs, events) {
     if (!moving && f.state === 'walk') { f.state = 'idle'; f.stateStep = 0; }
     if (moving) f.stateStep += 1;
 
-    const action = ['jab', 'heavy', 'sweep', 'upper', 'special'].find((k) => input[k]);
+    const action = ['jab', 'heavy', 'sweep', 'upper', 'special', 'throw'].find((k) => input[k]);
     if (action && f.y === 0) startMove(f, action, events);
   }
 

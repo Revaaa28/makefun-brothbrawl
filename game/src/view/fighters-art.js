@@ -50,7 +50,9 @@ function drawWeapon(ctx, f, handX, handY, amount) {
   const reach = (f.move?.reach ?? 90) * 0.55;
   const ext = Math.max(30, reach * (0.35 + 0.65 * Math.max(0, amount)));
   if (def.id === 'mei') {
-    // Noodle whip: a 7 px strand with a cream outline pass, curling out.
+    // Noodle whip: a double strand — the main 7 px lash with a cream
+    // outline pass, plus a second thinner strand below it, so the whip
+    // reads as a weapon at contact-sheet size, not a stray curve.
     ctx.strokeStyle = def.accent;
     ctx.lineWidth = 9;
     ctx.beginPath();
@@ -62,6 +64,12 @@ function drawWeapon(ctx, f, handX, handY, amount) {
     ctx.beginPath();
     ctx.moveTo(handX, handY);
     ctx.quadraticCurveTo(handX + ext * 0.55, handY - 26 - amount * 10, handX + ext, handY + 8);
+    ctx.stroke();
+    ctx.strokeStyle = def.accent;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(handX, handY + 12);
+    ctx.quadraticCurveTo(handX + ext * 0.5, handY - 6 - amount * 8, handX + ext * 0.92, handY + 26);
     ctx.stroke();
     return;
   }
@@ -191,10 +199,16 @@ export function drawFighter(ctx, f, opts = {}) {
     // Pale apron stripe.
     ctx.fillStyle = accent;
     ctx.fillRect(-7, -150, 14, 88);
+    // Gold sash belt + knot at the waist, so the torso reads as a dress,
+    // not a plain column.
+    ctx.fillStyle = '#ffd23c';
+    ctx.fillRect(-32, -70, 64, 10);
+    disc(ctx, 34, -65, 7, '#ffd23c');
     disc(ctx, 0, headY, 24, main);
-    // Hair bun.
-    disc(ctx, -4, headY - 24, 11, dark);
+    // Hair bun with a gold pin through it.
+    disc(ctx, -4, headY - 24, 13, dark);
     disc(ctx, -4, headY - 24, 5, accent);
+    limb(ctx, -14, headY - 30, 8, headY - 20, 3, '#ffd23c');
     ctx.fillStyle = '#fff3d6';
     disc(ctx, -9, headY - 4, 4, '#fff3d6');
     disc(ctx, 10, headY - 4, 4, '#fff3d6');
@@ -231,6 +245,12 @@ export function drawFighter(ctx, f, opts = {}) {
   const handY = shoulderY + 18;
   if (f.state === 'guard' || f.state === 'blockstun') {
     drawGuardWeapon(ctx, f, handX + 6, handY);
+  } else if (f.state === 'attack' && f.move?.throw) {
+    // Throw: both arms reach for the grab, no weapon in hand.
+    limb(ctx, 30, shoulderY, 66, shoulderY + 2, 10, main);
+    limb(ctx, -28, shoulderY + 6, 58, shoulderY + 28, 9, main);
+    disc(ctx, 66, shoulderY + 2, 6, light);
+    disc(ctx, 58, shoulderY + 28, 6, light);
   } else if (f.state === 'attack' && f.move) {
     drawWeapon(ctx, f, handX, handY, swingAmount(f));
   } else if (f.state === 'win') {

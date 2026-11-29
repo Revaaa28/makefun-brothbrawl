@@ -8,7 +8,7 @@ import { chromium } from '/home/hatch/workspace/tools/pwcli/node_modules/playwri
 import fs from 'node:fs';
 
 const base = process.argv[2] ?? 'http://localhost:8093';
-const root = '/home/hatch/workspace/mf-fighting-build';
+const root = '/home/hatch/workspace/mf-fighting-build-v2';
 const framesDir = root + '/playtest-frames';
 const shotsDir = root + '/screenshots';
 fs.mkdirSync(framesDir, { recursive: true });
@@ -103,6 +103,34 @@ async function versusChecks() {
   try { jabbed2 = await waitFor(page, async () => (await G(page)).b.state === 'attack', 600, 'P2 jab'); } catch { jabbed2 = false; }
   s = await G(page);
   check('P2 jab fires', jabbed2, `state=${s.b.state}`);
+  await sleep(500);
+  // P1 throws at a guarding P2: the throw must land (unblockable). First
+  // close the gap — the walks above leave the pair anywhere from 18 to
+  // 100+ px apart depending on page timing, and a throw only reaches 52.
+  for (let i = 0; i < 20; i += 1) {
+    s = await G(page);
+    if (Math.abs(s.a.x - s.b.x) <= 110) break;
+    await page.keyboard.down('KeyD');
+    await sleep(300);
+    await page.keyboard.up('KeyD');
+    await sleep(100);
+  }
+  s = await G(page);
+  check('P1 closes in for the throw', Math.abs(s.a.x - s.b.x) <= 120, `gap=${Math.abs(s.a.x - s.b.x)}`);
+  const hpBefore = s.b.hp;
+  await page.keyboard.down('ArrowDown'); // P2 holds guard
+  await sleep(150);
+  await page.keyboard.press('KeyR'); // P1 throw
+  let threw = false;
+  try {
+    threw = await waitFor(page, async () => {
+      const log = await page.evaluate(() => window.__game.match.log.map((e) => e.type));
+      return log.includes('throw');
+    }, 4000, 'P1 throw lands');
+  } catch { threw = false; }
+  await page.keyboard.up('ArrowDown');
+  s = await G(page);
+  check('P1 throw beats guard', threw && s.b.hp < hpBefore, `throw=${threw} hp ${hpBefore} -> ${s.b.hp}`);
   await sleep(500);
   // A live frame for the eyeball pile.
   await page.screenshot({ path: framesDir + '/0-live-versus.jpg', type: 'jpeg', quality: 88 });

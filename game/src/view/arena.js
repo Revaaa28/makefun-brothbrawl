@@ -38,6 +38,12 @@ export function drawStage(ctx, stage, step, seed = 1) {
   else if (stage.props === 'bridge') drawBridge(ctx, stage);
   else drawRooftop(ctx, stage);
 
+  // The upper half, dressed: hanging market banners, a crowd watching from
+  // the back, and steam rising off the cauldrons — density top to bottom.
+  drawBanners(ctx, stage, step);
+  drawCrowd(ctx, seed);
+  drawSteam(ctx, step);
+
   // Floor band and its lit edge.
   ctx.fillStyle = stage.floor;
   ctx.fillRect(0, FLOOR_Y, VIEW_W, VIEW_H - FLOOR_Y);
@@ -48,6 +54,8 @@ export function drawStage(ctx, stage, step, seed = 1) {
 
   // Lantern string across the top.
   drawLanterns(ctx, stage, step);
+  // A second, lower lantern row, smaller and dimmer, to fill the middle sky.
+  drawLanternRow(ctx, stage, step, 168, 26, 7, 9, 0.85);
 
   // Drifting embers, always behind the fighters.
   for (const e of EMBERS) {
@@ -60,33 +68,109 @@ export function drawStage(ctx, stage, step, seed = 1) {
   ctx.globalAlpha = 1;
 }
 
-function drawLanterns(ctx, stage, step) {
-  ctx.strokeStyle = 'rgba(30,16,8,0.9)';
-  ctx.lineWidth = 3;
+function drawLanternRow(ctx, stage, step, yBase, sag, count, r, alpha) {
+  ctx.strokeStyle = 'rgba(30,16,8,0.85)';
+  ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(0, 66);
-  ctx.quadraticCurveTo(VIEW_W / 2, 108, VIEW_W, 66);
+  ctx.moveTo(0, yBase);
+  ctx.quadraticCurveTo(VIEW_W / 2, yBase + sag, VIEW_W, yBase);
   ctx.stroke();
-  for (let i = 0; i < 9; i += 1) {
-    const t = (i + 0.5) / 9;
+  for (let i = 0; i < count; i += 1) {
+    const t = (i + 0.5) / count;
     const x = t * VIEW_W;
-    const y = 66 + Math.sin(t * Math.PI) * 40;
-    const sway = Math.sin(step * 0.02 + i) * 3;
-    const glow = ctx.createRadialGradient(x + sway, y + 16, 2, x + sway, y + 16, 46);
+    const y = yBase + Math.sin(t * Math.PI) * sag;
+    const sway = Math.sin(step * 0.02 + i * 2) * 2;
+    ctx.globalAlpha = alpha * 0.28;
+    const glow = ctx.createRadialGradient(x + sway, y + 12, 2, x + sway, y + 12, 34);
     glow.addColorStop(0, stage.lantern);
     glow.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalAlpha = 0.28;
     ctx.fillStyle = glow;
-    ctx.fillRect(x - 46, y - 30, 92, 92);
-    ctx.globalAlpha = 1;
+    ctx.fillRect(x - 34, y - 22, 68, 68);
+    ctx.globalAlpha = alpha;
     ctx.fillStyle = stage.lantern;
     ctx.beginPath();
-    ctx.ellipse(x + sway, y + 16, 13, 18, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + sway, y + 12, r, r + 4, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = 'rgba(120,30,10,0.85)';
-    ctx.fillRect(x + sway - 13, y - 4, 26, 4);
-    ctx.fillRect(x + sway - 13, y + 30, 26, 4);
+    ctx.fillRect(x + sway - r, y - 2, r * 2, 3);
+    ctx.fillRect(x + sway - r, y + 22, r * 2, 3);
   }
+  ctx.globalAlpha = 1;
+}
+
+function drawLanterns(ctx, stage, step) {
+  drawLanternRow(ctx, stage, step, 66, 40, 9, 13, 1);
+}
+
+// Hanging market banners, off the timer's centre so the HUD stays clean.
+function drawBanners(ctx, stage, step) {
+  const cols = ['#7a3b2e', '#2e8f86', '#8a6f2e', '#5e2b4a'];
+  const xs = [140, 430, 880, 1140];
+  xs.forEach((x, i) => {
+    const len = 120 + ((i * 37) % 60);
+    const sway = Math.sin(step * 0.015 + i * 1.7) * 3;
+    ctx.fillStyle = cols[i % cols.length];
+    ctx.globalAlpha = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(x - 26 + sway, 0);
+    ctx.lineTo(x + 26 + sway, 0);
+    ctx.lineTo(x + 26 + sway, len - 18);
+    ctx.lineTo(x + sway, len);
+    ctx.lineTo(x - 26 + sway, len - 18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#ffd23c';
+    ctx.beginPath();
+    ctx.arc(x + sway, len - 58, 11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = cols[i % cols.length];
+    ctx.beginPath();
+    ctx.arc(x + sway, len - 58, 5, 0, Math.PI * 2);
+    ctx.fill();
+  });
+}
+
+// A crowd watching from the back of the market, silhouetted against the
+// rooftops — heads and shoulders only, behind the fighters' feet.
+function drawCrowd(ctx, seed) {
+  const rng = makeRng(seed * 57 + 3);
+  ctx.fillStyle = 'rgba(8,5,8,0.6)';
+  for (let i = 0; i < 16; i += 1) {
+    const x = 30 + rng() * (VIEW_W - 60);
+    const h = 34 + rng() * 22;
+    const w = 16 + rng() * 10;
+    ctx.beginPath();
+    ctx.ellipse(x, 468 - h / 2 + 8, w / 2 + 6, h / 2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(x, 468 - h - 2, 9 + rng() * 3, 0, Math.PI * 2);
+    ctx.fill();
+    // A few of them hold little lanterns.
+    if (rng() < 0.3) {
+      ctx.fillStyle = '#ffb347';
+      ctx.beginPath();
+      ctx.arc(x + w / 2 + 8, 468 - h / 2, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(8,5,8,0.6)';
+    }
+  }
+}
+
+// Steam wisps rising off the cauldrons and stalls.
+function drawSteam(ctx, step) {
+  const sources = [[640, 500], [150, 468], [1130, 468]];
+  ctx.strokeStyle = 'rgba(232,244,255,0.13)';
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  sources.forEach(([x, y], i) => {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    const drift = Math.sin(step * 0.03 + i * 2.1) * 14;
+    ctx.quadraticCurveTo(x - 18 + drift, y - 60, x + 6 + drift, y - 120);
+    ctx.quadraticCurveTo(x + 24 + drift, y - 170, x - 4 + drift, y - 210);
+    ctx.stroke();
+  });
 }
 
 function drawStalls(ctx) {

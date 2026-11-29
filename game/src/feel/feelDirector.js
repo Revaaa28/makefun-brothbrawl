@@ -32,6 +32,18 @@ export function handleFeelEvent(feel, event, audio) {
       addCallout(callouts, `${event.combo} HITS!`, x - 90, y - 60, '#7fd4c8', 26);
     }
     audio?.hit(kind, event.counter);
+  } else if (event.type === 'throw') {
+    const { x, y } = contactPoint(event.attacker, event.victim);
+    freeze(hitstop, 'mid');
+    addShake(shake, 0.4);
+    spawnBurst(sparks, x, y, '#ffd23c', 16, 5);
+    spawnStar(sparks, x, y, '#fff3d6', 22);
+    addCallout(callouts, 'THROWN!', x, y - 88, '#ffd23c', 36);
+    addCallout(callouts, `-${event.damage}`, x + 40, y - 46, '#ffe9a8', 34);
+    if (event.combo >= 2) {
+      addCallout(callouts, `${event.combo} HITS!`, x - 90, y - 60, '#7fd4c8', 26);
+    }
+    audio?.hit('mid', false);
   } else if (event.type === 'block') {
     const { x, y } = contactPoint(event.attacker, event.victim);
     freeze(hitstop, 'light');
