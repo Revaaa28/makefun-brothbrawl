@@ -1,0 +1,229 @@
+// The shot director: the four recipe screenshots, composed as real game
+// states with fixed seeds — a peak incident, the roster, the title with its
+// campaign ladder, and a ledger from a real simulated match. Plus a cover
+// variant (whip meets guard) so the stronger of the two can be picked by eye.
+import { FLOOR_Y } from '../config.js';
+import { makeRng } from '../random.js';
+import { emptyIntent } from '../input.js';
+import { fighterById } from '../data/fighters.js';
+import { stageById } from '../data/stages.js';
+import { makeMatch, startRound, stepRound } from '../rules/rounds.js';
+import { makeFighter, stepFight, beginMove } from '../rules/combat.js';
+import { pinPlaque, updateIntents } from '../ai/intents.js';
+import { makeHabits, noteMove, tellLine } from '../ai/habits.js';
+import { handleFeelEvent } from '../feel/feelDirector.js';
+import { ageSparks, spawnStar, spawnBurst } from '../feel/sparks.js';
+import { addCallout, clearCallouts } from '../feel/callouts.js';
+import { makeAutopilot, autopilotIntents, noteAutopilotHit } from './autopilot.js';
+
+// Drain one step's events into feel + audio + the match log.
+function drainEvents(game, events) {
+  for (const e of events) {
+    handleFeelEvent(game.feel, e, game.audio);
+    if (e.type === 'hit') {
+      game.match.log.push({ type: 'hit', round: game.match.round, attacker: e.attacker.def.id, move: e.move.name, damage: e.damage, counter: e.counter });
+      if (game.auto) noteAutopilotHit(game.auto, game.match.step);
+    }
+    if (e.type === 'block') game.match.log.push({ type: 'block', round: game.match.round, attacker: e.attacker.def.id, move: e.move.name, chip: e.chip });
+    if (e.type === 'clash') game.match.log.push({ type: 'clash', round: game.match.round });
+  }
+  events.length = 0;
+}
+
+function stageCover(game, seed) {
+  const rng = makeRng(seed);
+  void rng;
+  game.newVersus('mei', 'buluk', 'bridge');
+  const [a, b] = game.fighters;
+  const match = game.match;
+  match.round = 2;
+  a.pips = 1; b.pips = 0;
+  match.timerSteps = 47 * 60;
+  a.x = 560; b.x = 762;
+  a.hp = 68; a.displayHp = 68; a.meter = 40;
+  b.hp = 34; b.displayHp = 34; b.meter = 80;
+  match.phase = 'fight'; match.phaseStep = 0;
+  a.combo = 2; // the staged hit reads as the third of the combo
+  const slam = b.def.moves.special;
+  const lash = a.def.moves.heavy;
+  const events = [];
+  beginMove(b, 'special', events);
+  beginMove(a, 'heavy', events);
+  // Step the real sim until MEI's Full Extension lands its counter.
+  let landed = null;
+  for (let s = 0; s < 60 && !landed; s += 1) {
+    // Only the rival telegraphs: MEI is the player here, her wind-up gets
+    // no plaque, or the two plaques would overlap in the middle.
+    updateIntents(game.intents, b, match.step);
+    stepFight(a, b, [emptyIntent(), emptyIntent()], events);
+    for (const e of events) {
+      if (e.type === 'hit' && e.attacker === a) landed = e;
+    }
+    drainEvents(game, events);
+    match.step += 1;
+  }
+  if (!landed || !landed.counter || landed.damage !== 18) {
+    game.shotError = `cover staging: expected counter 18, got ${landed ? `${landed.damage} counter=${landed.counter}` : 'no hit'}`;
+    return;
+  }
+  // The hit nulled BULUK's move and its plaque; re-hang it for the frame.
+  pinPlaque(game.intents, b, slam);
+  // Age the burst so it reads as a burst, then a fresh impact star and a
+  // second burst offset toward the victim's chest.
+  ageSparks(game.feel.sparks, 9);
+  const cx = (a.x + b.x) / 2;
+  spawnStar(game.feel.sparks, cx, FLOOR_Y - 150, '#fff3d6', 26);
+  spawnBurst(game.feel.sparks, b.x - 30, FLOOR_Y - 150, '#ffd23c', 10, 4);
+  ageSparks(game.feel.sparks, 3);
+  // Re-place the narration so nothing collides: the plaque box (centred on
+  // BULUK, y ~314-372) used to swallow the COUNTER! callout, and the
+  // floating "3 HITS!" duplicated the HUD's combo counter at top-left.
+  // COUNTER! goes left of the plaque, above MEI, in empty sky; the damage
+  // number stays at the contact point.
+  clearCallouts(game.feel.callouts);
+  addCallout(game.feel.callouts, 'COUNTER!', 470, 320, '#ff5a3c', 40);
+  addCallout(game.feel.callouts, `-${landed.damage}`, cx + 40, FLOOR_Y - 196, '#ffe9a8', 34);
+  // Combo count lives in the floating callouts only (HUD no longer draws
+  // it) — put it back at its feel-director spot, under the plaque.
+  addCallout(game.feel.callouts, `${a.combo} HITS!`, cx - 90, FLOOR_Y - 210, '#7fd4c8', 26);
+  // Keep the narration, drop nothing else; freeze the frame.
+  game.frozen = true;
+  game.shotReady = true;
+}
+
+function stageCoverB(game, seed) {
+  void seed;
+  game.newVersus('mei', 'buluk', 'bridge');
+  const [a, b] = game.fighters;
+  const match = game.match;
+  match.round = 2;
+  a.pips = 1; b.pips = 0;
+  match.timerSteps = 47 * 60;
+  a.x = 560; b.x = 762;
+  a.hp = 68; a.displayHp = 68; a.meter = 60;
+  b.hp = 39; b.displayHp = 39; b.meter = 80;
+  match.phase = 'fight'; match.phaseStep = 0;
+  b.state = 'guard'; b.stateStep = 0;
+  const events = [];
+  beginMove(a, 'special', events);
+  const guardIntent = { left: false, right: false, jump: false, guard: true, jab: false, heavy: false, sweep: false, upper: false, special: false };
+  let blocked = null;
+  for (let s = 0; s < 60 && !blocked; s += 1) {
+    // BULUK holds the guard for the whole wind-up via a held guard intent.
+    stepFight(a, b, [emptyIntent(), guardIntent], events);
+    for (const e of events) {
+      if (e.type === 'block' && e.attacker === a) blocked = e;
+    }
+    drainEvents(game, events);
+    match.step += 1;
+  }
+  if (!blocked) {
+    game.shotError = 'coverb staging: no block landed';
+    return;
+  }
+  // One narration, not three: clear the feel handler's BLOCKED/chip lines
+  // and write the block as a single two-line callout.
+  clearCallouts(game.feel.callouts);
+  const cx = (a.x + b.x) / 2;
+  addCallout(game.feel.callouts, 'FEINT BITES!', cx, FLOOR_Y - 250, '#ffd23c', 36);
+  addCallout(game.feel.callouts, `BLOCKED · chip -${blocked.chip}`, cx, FLOOR_Y - 206, '#7ec8ff', 26);
+  ageSparks(game.feel.sparks, 6);
+  spawnStar(game.feel.sparks, cx, FLOOR_Y - 150, '#7ec8ff', 22);
+  ageSparks(game.feel.sparks, 2);
+  game.frozen = true;
+  game.shotReady = true;
+}
+
+function stageRoster(game, seed) {
+  void seed;
+  game.screen = 'select';
+  game.ui.modeLabel = 'VERSUS — 2 PLAYERS';
+  game.ui.stageIndex = 1; // Lantern Bridge
+  game.ui.p1Cursor = 2; game.ui.p2Cursor = 0; // MEI, BULUK
+  game.ui.p1Locked = 2; game.ui.p2Locked = 0;
+  game.shotReady = true;
+}
+
+function stageTitle(game, seed) {
+  void seed;
+  game.screen = 'title';
+  game.ui.menuIndex = 2; // CAMPAIGN highlighted
+  game.ui.difficulty = 'Normal';
+  game.ui.campaignRung = 2; // CILI, MEI beaten; KUKUS next; BULUK locked
+  game.ui.blessings = ['Extra Broth'];
+  game.shotReady = true;
+}
+
+function stageLedger(game, seed) {
+  // A real simulated match: MEI on Easy autopilot vs KUKUS on Hard, on the
+  // Rooftop Cauldron, stepped until a winner is declared.
+  const rng = makeRng(seed);
+  void rng;
+  game.newVersus('mei', 'kukus', 'rooftop', { mode: 'demo' });
+  const [a, b] = game.fighters;
+  const match = game.match;
+  match.phase = 'fight'; match.phaseStep = 0;
+  game.auto = makeAutopilot(a.def, b.def, 'Easy', 'Hard', seed);
+  game.habits = makeHabits();
+  const prevMove = [null, null];
+  let biggest = null;
+  let steps = 0;
+  const events = [];
+  while (match.phase !== 'matchEnd' && steps < 40000) {
+    const [ia, ib] = autopilotIntents(game.auto, a, b, game.habits, match.step);
+    // Note moves for the habit tracker (both sides, as if both were players).
+    const curMove = [a.moveKey, b.moveKey];
+    for (let i = 0; i < 2; i += 1) {
+      if (curMove[i] && curMove[i] !== prevMove[i]) {
+        const mv = (i === 0 ? a : b).def.moves[curMove[i]];
+        noteMove(game.habits, i, mv.cls);
+      }
+      prevMove[i] = curMove[i];
+    }
+    stepRound(match, a, b, [ia, ib], (x, y, ins, ev) => stepFight(x, y, ins, ev), events);
+    for (const e of events) {
+      if (e.type === 'hit') {
+        if (!biggest || e.damage > biggest.damage) {
+          biggest = { round: match.round, attacker: e.attacker.def.name, move: e.move.name, damage: e.damage, counter: e.counter };
+        }
+        noteAutopilotHit(game.auto, match.step);
+      }
+    }
+    events.length = 0;
+    steps += 1;
+  }
+  if (match.phase !== 'matchEnd') {
+    game.shotError = `ledger sim: no winner in ${steps} steps`;
+    return;
+  }
+  const winner = match.winner;
+  const loser = match.loser;
+  const loserSide = loser === a ? 0 : 1;
+  const turning = biggest
+    ? `Round ${biggest.round}: ${biggest.attacker}'s ${biggest.move} for ${biggest.damage}${biggest.counter ? ' — a counter read' : ''}`
+    : 'No single blow decided it — pressure did.';
+  game.ledger = {
+    winner, loser, rounds: match.round,
+    turningPoint: turning,
+    tell: tellLine(game.habits, loserSide),
+    footer: 'F — REMATCH · T — TITLE',
+  };
+  game.screen = 'ledger';
+  game.frozen = true;
+  game.shotReady = true;
+}
+
+export function buildShot(game, name, seed) {
+  game.shotError = null;
+  game.shotReady = false;
+  game.frozen = false;
+  if (name === 'cover') stageCover(game, seed);
+  else if (name === 'coverb') stageCoverB(game, seed);
+  else if (name === 'roster') stageRoster(game, seed);
+  else if (name === 'title') stageTitle(game, seed);
+  else if (name === 'ledger') stageLedger(game, seed);
+  else game.shotError = `unknown shot ${name}`;
+  if (!game.shotReady && !game.shotError) game.shotError = `shot ${name} never became ready`;
+}
+
+export { fighterById, stageById, makeMatch, startRound };
