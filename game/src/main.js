@@ -24,7 +24,7 @@ import { drawFighter } from './view/fighters-art.js';
 import { drawHud, drawPlaque, drawBanner } from './view/hud.js';
 import { drawTitleScreen, MENU_ITEMS, DIFFS } from './view/title-screen.js';
 import { drawSelectScreen } from './view/select-screen.js';
-import { drawLedgerScreen, roundStats } from './view/ledger-screen.js';
+import { drawLedgerScreen, roundStats, drawKoStrips } from './view/ledger-screen.js';
 import { drawCodexScreen } from './view/codex-screen.js';
 import { drawBlessingScreen } from './view/blessing-screen.js';
 import { makeSynth, synthApi } from './audio/synth.js';
@@ -443,6 +443,10 @@ function render() {
     drawFighter(ctx, a, { step: s, scale: hero ? 1.5 : 1.15 });
     drawFighter(ctx, b, { step: s, scale: hero ? 1.5 : 1.15 });
     drawSparks(ctx, game.feel.sparks);
+    // v5 block shot: the echo glow rides above the sparks, the way the
+    // title shot lifts its block out of the panels — here it lifts the
+    // guard contact out of the busy stage.
+    if (game.blockEchoAt) drawBlockEcho(ctx, game.blockEchoAt.x, game.blockEchoAt.y);
     drawCallouts(ctx, game.feel.callouts);
     drawHud(ctx, a, b, match, s);
     const pa = plaqueFor(game.intents, a);
@@ -454,6 +458,13 @@ function render() {
       else drawBanner(ctx, 'FIGHT!', '', s);
     } else if (match.phase === 'roundEnd' && match.phaseStep < 60) {
       drawBanner(ctx, 'K.O.', `${match.roundWinner.def.name} takes round ${match.round}`, s);
+    }
+    // v5 K.O. shot: the match-end frame carries its own banner plus the
+    // ledger's proof strips along the bottom — the result as a fight
+    // frame, not a screen.
+    if (game.koShot && game.ledger) {
+      drawBanner(ctx, 'K.O.', `${game.ledger.winner.def.name} TAKES THE CAULDRON`, s);
+      drawKoStrips(ctx, game.ledger);
     }
   }
   ctx.restore();

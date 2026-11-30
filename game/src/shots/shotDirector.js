@@ -228,9 +228,110 @@ function stageTitle(game, seed) {
   game.shotReady = true;
 }
 
-function stageLedger(game, seed) {
-  // A real simulated match: MEI on Easy autopilot vs KUKUS on Hard, on the
-  // Rooftop Cauldron, stepped until a winner is declared.
+function stageBlock(game, seed) {
+  void seed;
+  // v5: the block as its own fight frame — no menu, no ladder. KUKUS's
+  // Pot Slam stuffed on CILI's guard at Stall Row: the biggest silhouette
+  // in the game pressing the smallest is the loudest block read we have,
+  // and this is the pair the cover and throw shots do not use.
+  game.newVersus('kukus', 'cili', 'stall');
+  const [a, b] = game.fighters; // a = KUKUS (attacker), b = CILI (defender)
+  const match = game.match;
+  match.round = 2;
+  a.pips = 1; b.pips = 0;
+  match.timerSteps = 58 * 60;
+  a.x = 525; b.x = 705;
+  a.hp = 96; a.displayHp = 96; a.meter = 30;
+  b.hp = 64; b.displayHp = 64; b.meter = 55;
+  match.phase = 'fight'; match.phaseStep = 0;
+  const events = [];
+  beginMove(a, 'heavy', events);
+  const guardIntent = { left: false, right: false, jump: false, guard: true, jab: false, heavy: false, sweep: false, upper: false, special: false, throw: false };
+  let blocked = null;
+  for (let s = 0; s < 60 && !blocked; s += 1) {
+    stepFight(a, b, [emptyIntent(), guardIntent], events);
+    for (const e of events) {
+      if (e.type === 'block' && e.attacker === a) blocked = e;
+    }
+    drainEvents(game, events);
+    match.step += 1;
+  }
+  if (!blocked) {
+    game.shotError = 'block staging: no block landed';
+    return;
+  }
+  // Step on with the guard held: the attacker sinks into recovery — the
+  // punish window — while CILI's guard (and its arc) stays up.
+  for (let s = 0; s < 11; s += 1) {
+    stepFight(a, b, [emptyIntent(), guardIntent], events);
+    drainEvents(game, events);
+    match.step += 1;
+  }
+  // One narration, not three: clear the feel handler's lines and write
+  // the block once, big. Star + bursts + the echo glow sit on the guard.
+  clearCallouts(game.feel.callouts);
+  const cx = b.x - 48;
+  const cy = FLOOR_Y - 140;
+  spawnStar(game.feel.sparks, cx, cy, '#7ec8ff', 36);
+  spawnBurst(game.feel.sparks, cx, cy, '#7ec8ff', 14, 5);
+  spawnBurst(game.feel.sparks, b.x - 10, cy, '#9ed8ff', 8, 3);
+  ageSparks(game.feel.sparks, 4);
+  game.blockEchoAt = { x: cx, y: cy };
+  addCallout(game.feel.callouts, 'BLOCKED! · PUNISH!', 617, 252, '#7ec8ff', 40);
+  addCallout(game.feel.callouts, `chip -${blocked.chip}`, cx, FLOOR_Y - 196, '#ffe9a8', 32);
+  game.frozen = true;
+  game.shotReady = true;
+}
+
+function stageThrow(game, seed) {
+  void seed;
+  // v5: a throw as its own fight frame — BULUK's Cauldron Toss through
+  // MEI's held guard on the Rooftop. The throw event, the grab pose and
+  // the victim's hitstun all land on the same sim step, so freeze on it:
+  // the caption plaque carries the frame data the roster used to print.
+  game.newVersus('buluk', 'mei', 'rooftop');
+  const [a, b] = game.fighters; // a = BULUK (thrower), b = MEI (guarding)
+  const match = game.match;
+  match.round = 1;
+  a.pips = 0; b.pips = 0;
+  match.timerSteps = 71 * 60;
+  a.x = 540; b.x = 648;
+  a.hp = 88; a.displayHp = 88; a.meter = 45;
+  b.hp = 52; b.displayHp = 52; b.meter = 20;
+  match.phase = 'fight'; match.phaseStep = 0;
+  const toss = a.def.moves.throw;
+  const events = [];
+  beginMove(a, 'throw', events);
+  const guardIntent = { left: false, right: false, jump: false, guard: true, jab: false, heavy: false, sweep: false, upper: false, special: false, throw: false };
+  let thrown = null;
+  for (let s = 0; s < 40 && !thrown; s += 1) {
+    stepFight(a, b, [emptyIntent(), guardIntent], events);
+    for (const e of events) {
+      if (e.type === 'throw' && e.attacker === a) thrown = e;
+    }
+    drainEvents(game, events);
+    match.step += 1;
+  }
+  if (!thrown) {
+    game.shotError = 'throw staging: the toss never landed';
+    return;
+  }
+  clearCallouts(game.feel.callouts);
+  spawnStar(game.feel.sparks, b.x - 30, FLOOR_Y - 175, '#ffd23c', 26);
+  spawnBurst(game.feel.sparks, b.x - 10, FLOOR_Y - 160, '#ffd23c', 10, 4);
+  ageSparks(game.feel.sparks, 2);
+  addCallout(game.feel.callouts, toss.name.toUpperCase(), 640, 216, '#ffd23c', 40);
+  addCallout(game.feel.callouts, `${toss.su}/${toss.ac}/${toss.rc} · UNBLOCKABLE · BEATS GUARD`, 640, 250, '#7fd4c8', 21);
+  addCallout(game.feel.callouts, `-${thrown.damage}`, b.x, FLOOR_Y - 240, '#ffe9a8', 36);
+  game.frozen = true;
+  game.shotReady = true;
+}
+
+// The ledger sim, shared by the ledger screen and the v5 K.O. frame:
+// MEI on Easy autopilot vs KUKUS on Hard, on the Rooftop Cauldron,
+// stepped until a winner is declared. Returns the ledger object, or
+// null (with game.shotError set) when the sim never finishes.
+function runLedgerSim(game, seed) {
   const rng = makeRng(seed);
   void rng;
   game.newVersus('mei', 'kukus', 'rooftop', { mode: 'demo' });
@@ -277,7 +378,7 @@ function stageLedger(game, seed) {
   }
   if (match.phase !== 'matchEnd') {
     game.shotError = `ledger sim: no winner in ${steps} steps`;
-    return;
+    return null;
   }
   const winner = match.winner;
   const loser = match.loser;
@@ -285,14 +386,44 @@ function stageLedger(game, seed) {
   const turning = biggest
     ? `Round ${biggest.round}: ${biggest.attacker}'s ${biggest.move} for ${biggest.damage}${biggest.counter ? ' — a counter read' : ''}`
     : 'No single blow decided it — pressure did.';
-  game.ledger = {
+  return {
     winner, loser, rounds: match.round,
     turningPoint: turning,
     tell: tellLine(game.habits, loserSide),
     roundStats: roundStats(game.match.log, winner.def.id),
     footer: 'F — REMATCH · T — TITLE',
   };
+}
+
+function stageLedger(game, seed) {
+  const ledger = runLedgerSim(game, seed);
+  if (!ledger) return;
+  game.ledger = ledger;
   game.screen = 'ledger';
+  game.frozen = true;
+  game.shotReady = true;
+}
+
+function stageKo(game, seed) {
+  // v5: the ledger sim's finish as a fight frame, not a screen — the
+  // sim's own endRound left the winner in the win pose and the loser
+  // down; the K.O. banner and the proof strips ride on top (main.js
+  // draws them when game.koShot is set). Same sim, same numbers.
+  const ledger = runLedgerSim(game, seed);
+  if (!ledger) return;
+  game.ledger = ledger;
+  game.koShot = true;
+  // The sim's result and numbers are its own; only the freeze is
+  // composed — the pair re-centred so the winner's win pose and the
+  // loser's fall sit under the banner, not at the arena wall the last
+  // exchange happened to reach.
+  const winner = game.match.winner;
+  const loser = game.match.loser;
+  winner.x = 705; winner.facing = -1;
+  loser.x = 520; loser.facing = 1;
+  spawnStar(game.feel.sparks, loser.x, FLOOR_Y - 110, '#ffd23c', 30);
+  spawnBurst(game.feel.sparks, loser.x, FLOOR_Y - 130, '#fff3d6', 12, 4);
+  ageSparks(game.feel.sparks, 3);
   game.frozen = true;
   game.shotReady = true;
 }
@@ -302,11 +433,16 @@ export function buildShot(game, name, seed) {
   game.shotReady = false;
   game.frozen = false;
   game.titleFight = false;
+  game.koShot = false;
+  game.blockEchoAt = null;
   if (name === 'cover') stageCover(game, seed);
   else if (name === 'coverb') stageCoverB(game, seed);
   else if (name === 'roster') stageRoster(game, seed);
   else if (name === 'title') stageTitle(game, seed);
   else if (name === 'ledger') stageLedger(game, seed);
+  else if (name === 'block') stageBlock(game, seed);
+  else if (name === 'throw') stageThrow(game, seed);
+  else if (name === 'ko') stageKo(game, seed);
   else game.shotError = `unknown shot ${name}`;
   if (!game.shotReady && !game.shotError) game.shotError = `shot ${name} never became ready`;
 }

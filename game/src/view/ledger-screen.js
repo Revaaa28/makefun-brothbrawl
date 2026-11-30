@@ -37,6 +37,31 @@ export function roundStats(log, fighterId) {
   return Object.keys(per).sort((a, b) => a - b).map((r) => per[r]);
 }
 
+// The K.O. shot's proof strips: the ledger's numbers compressed into
+// two bars under the frozen fight frame — the result line (winner, pips,
+// total damage, hits, blocks, the clean/chip split) and the roster line
+// the menu shots used to carry. The fight stays dominant above them.
+export function drawKoStrips(ctx, ledger) {
+  const w = ledger.winner;
+  const l = ledger.loser;
+  const s = w.stats;
+  const lines = [
+    { text: `${w.def.name} WINS ${w.pips}–${l.pips} · TOTAL DMG ${s.damageDealt} · ${s.hits} HITS · ${s.blocks} BLK · CLEAN ${s.cleanDamage} / CHIP ${s.chipDealt}`, color: '#ffd23c' },
+    { text: 'BULUK · CILI · MEI · KUKUS — 24 MOVES · 3 STAGES · 4-RIVAL CAMPAIGN', color: 'rgba(255,255,255,0.85)' },
+  ];
+  ctx.save();
+  ctx.textAlign = 'center';
+  lines.forEach((line, i) => {
+    const y = 640 + i * 38;
+    ctx.fillStyle = 'rgba(10,6,4,0.82)';
+    ctx.fillRect(0, y, VIEW_W, 34);
+    ctx.fillStyle = line.color;
+    ctx.font = '700 20px system-ui, sans-serif';
+    ctx.fillText(line.text, VIEW_W / 2, y + 24);
+  });
+  ctx.restore();
+}
+
 export function drawLedgerScreen(ctx, ledger, step) {
   const w = ledger.winner;
   const l = ledger.loser;
