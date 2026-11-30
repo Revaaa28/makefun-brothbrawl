@@ -115,7 +115,7 @@ export function drawMiniWheel(ctx, cx, cy) {
 export function drawPlaque(ctx, plaque, step) {
   const f = plaque.fighter;
   const x = f.x;
-  const y = FLOOR_Y - 302 + Math.sin(step * 0.08) * 3;
+  const y = FLOOR_Y - 302 + (plaque.yOff ?? 0) + Math.sin(step * 0.08) * 3;
   const w = 340;
   ctx.save();
   ctx.translate(x, y);

@@ -20,12 +20,17 @@ export function drawTitleScreen(ctx, ui, step, opts = {}) {
     // v3: panels thinned (0.48 -> 0.30) so the block freeze — guard arc,
     // fighters' bodies — reads through instead of sitting under a veil.
     // The block echo (glow + star) is drawn above the panels in main.js.
+    // v4: the side panels are also SMALLER — trimmed in from the centre
+    // gap (inner edges 516/588 -> 496/608) and lightened again (0.30 ->
+    // 0.24), the bottom band lightened (0.45 -> 0.40): less of the frozen
+    // pair sits behind a panel, so the block reads with less clutter
+    // around it. Menu and ladder content are unchanged.
     ctx.fillStyle = 'rgba(20,11,6,0.35)';
     ctx.fillRect(0, 0, VIEW_W, 162);
-    ctx.fillStyle = 'rgba(20,11,6,0.30)';
-    ctx.fillRect(64, 190, 452, 340);
-    ctx.fillRect(588, 190, 628, 340);
-    ctx.fillStyle = 'rgba(20,11,6,0.45)';
+    ctx.fillStyle = 'rgba(20,11,6,0.24)';
+    ctx.fillRect(64, 190, 432, 340);
+    ctx.fillRect(608, 190, 608, 340);
+    ctx.fillStyle = 'rgba(20,11,6,0.40)';
     ctx.fillRect(0, 534, VIEW_W, 186);
   } else {
     ctx.fillStyle = '#140b06';

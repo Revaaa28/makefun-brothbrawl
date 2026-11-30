@@ -12,7 +12,7 @@ const EMBERS = [];
   }
 }
 
-export function drawStage(ctx, stage, step, seed = 1) {
+export function drawStage(ctx, stage, step, seed = 1, opts = {}) {
   const grad = ctx.createLinearGradient(0, 0, 0, VIEW_H);
   grad.addColorStop(0, stage.skyTop);
   grad.addColorStop(0.72, stage.skyBot);
@@ -40,9 +40,13 @@ export function drawStage(ctx, stage, step, seed = 1) {
 
   // The upper half, dressed: hanging market banners, a crowd watching from
   // the back, and steam rising off the cauldrons — density top to bottom.
-  drawBanners(ctx, stage, step);
-  drawCrowd(ctx, seed);
-  drawSteam(ctx, step);
+  // v4 cover only (opts.quiet): all of it is stripped — the background goes
+  // silent so the hero frame's combat state is the only loud thing in it.
+  if (!opts.quiet) {
+    drawBanners(ctx, stage, step);
+    drawCrowd(ctx, seed);
+    drawSteam(ctx, step);
+  }
 
   // Floor band and its lit edge.
   ctx.fillStyle = stage.floor;
@@ -55,7 +59,8 @@ export function drawStage(ctx, stage, step, seed = 1) {
   // Lantern string across the top.
   drawLanterns(ctx, stage, step);
   // A second, lower lantern row, smaller and dimmer, to fill the middle sky.
-  drawLanternRow(ctx, stage, step, 168, 26, 7, 9, 0.85);
+  // (Skipped in the v4 cover's quiet mode — one lantern row is kept.)
+  if (!opts.quiet) drawLanternRow(ctx, stage, step, 168, 26, 7, 9, 0.85);
 
   // Drifting embers, always behind the fighters.
   for (const e of EMBERS) {

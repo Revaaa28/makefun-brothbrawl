@@ -421,7 +421,12 @@ function render() {
   } else if (game.screen === 'fight' && game.fighters && game.match) {
     const [a, b] = game.fighters;
     const match = game.match;
-    drawStage(ctx, match.stage, s, 3);
+    // v4 cover shot only: the stage goes quiet (no banners, crowd, steam
+    // or second lantern row) and the fighters grow to hero scale — the
+    // combat state is the only loud thing in the frame. Live play and
+    // every other shot keep the dressed stage at 1.15.
+    const hero = game.shotMode === 'cover';
+    drawStage(ctx, match.stage, s, 3, { quiet: hero });
     // Projectiles under the fighters.
     for (const f of [a, b]) {
       for (const p of f.projectiles) {
@@ -435,8 +440,8 @@ function render() {
         ctx.fill();
       }
     }
-    drawFighter(ctx, a, { step: s, scale: 1.15 });
-    drawFighter(ctx, b, { step: s, scale: 1.15 });
+    drawFighter(ctx, a, { step: s, scale: hero ? 1.5 : 1.15 });
+    drawFighter(ctx, b, { step: s, scale: hero ? 1.5 : 1.15 });
     drawSparks(ctx, game.feel.sparks);
     drawCallouts(ctx, game.feel.callouts);
     drawHud(ctx, a, b, match, s);

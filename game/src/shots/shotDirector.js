@@ -71,13 +71,22 @@ function stageCover(game, seed) {
   }
   // The hit nulled BULUK's move and its plaque; re-hang it for the frame.
   pinPlaque(game.intents, b, slam);
+  // v4: at hero scale (1.5) BULUK's head reaches y~256 and the plaque's
+  // usual hang (box y 280-338) would swallow it whole — raise the pinned
+  // plaque so its box sits at y ~170-230, clear of his head, the HUD
+  // above it and MEI's bun to the left.
+  const pinned = game.intents.plaques.get(b.side);
+  if (pinned) pinned.yOff = -110;
   // Age the burst so it reads as a burst, then a fresh impact star and a
   // second burst offset toward the victim's chest.
   ageSparks(game.feel.sparks, 9);
   const cx = (a.x + b.x) / 2;
-  // v3: bigger star + burst so the impact reads at contact-sheet size.
-  spawnStar(game.feel.sparks, cx, FLOOR_Y - 150, '#fff3d6', 32);
-  spawnBurst(game.feel.sparks, b.x - 30, FLOOR_Y - 150, '#ffd23c', 14, 4);
+  void cx;
+  // v4: the contact point moved with the hero scale — MEI's lash now meets
+  // BULUK's chest front at about (685, 385), not the old midpoint; the
+  // star sits exactly there and the burst leans into his chest from it.
+  spawnStar(game.feel.sparks, 685, FLOOR_Y - 227, '#fff3d6', 32);
+  spawnBurst(game.feel.sparks, b.x - 45, FLOOR_Y - 195, '#ffd23c', 14, 4);
   ageSparks(game.feel.sparks, 3);
   // Re-place the narration so nothing collides: the plaque box (centred on
   // BULUK, y ~314-372) used to swallow the COUNTER! callout, and the
@@ -85,17 +94,19 @@ function stageCover(game, seed) {
   // COUNTER! goes left of the plaque, above MEI, in empty sky; the damage
   // number stays at the contact point.
   clearCallouts(game.feel.callouts);
-  // v3: callouts upsized (48/40/30) with the same positions — unmissable
-  // at contact size, still clear of the plaque and of each other.
-  addCallout(game.feel.callouts, 'COUNTER!', 455, 320, '#ff5a3c', 48);
+  // v4 narration placement, re-derived for the hero scale: COUNTER! moves
+  // up-left (at 1.5x MEI's bun reaches y~277 and the old spot struck it);
+  // the damage number stays on the victim's chest; the combo total drops
+  // to the open band under the contact point, between the fighters' legs,
+  // so the eye runs COUNTER! -> plaque -> star/-18 -> combo total.
+  addCallout(game.feel.callouts, 'COUNTER!', 420, 292, '#ff5a3c', 48);
   // The damage number sits on the victim's chest, clear of the combo
-  // callout: the longer "3 HITS! · 41 DMG" text now spans wider.
-  addCallout(game.feel.callouts, `-${landed.damage}`, cx + 110, FLOOR_Y - 210, '#ffe9a8', 40);
+  // callout.
+  addCallout(game.feel.callouts, `-${landed.damage}`, 771, FLOOR_Y - 210, '#ffe9a8', 40);
   // Combo count lives in the floating callouts only (HUD no longer draws
-  // it) — put it back at its feel-director spot, under the plaque, with
-  // the combo's damage total so the hit reads as a scored sequence.
-  // Centred left of the contact point so it never touches the -18 number.
-  addCallout(game.feel.callouts, `${a.combo} HITS! · ${a.comboDamage} DMG`, cx - 160, FLOOR_Y - 210, '#7fd4c8', 30);
+  // it) — with the combo's damage total, so the hit reads as a scored
+  // sequence.
+  addCallout(game.feel.callouts, `${a.combo} HITS! · ${a.comboDamage} DMG`, 655, FLOOR_Y - 114, '#7fd4c8', 30);
   // Keep the narration, drop nothing else; freeze the frame.
   game.frozen = true;
   game.shotReady = true;

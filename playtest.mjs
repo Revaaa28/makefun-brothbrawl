@@ -8,7 +8,7 @@ import { chromium } from '/home/hatch/workspace/tools/pwcli/node_modules/playwri
 import fs from 'node:fs';
 
 const base = process.argv[2] ?? 'http://localhost:8093';
-const root = '/home/hatch/workspace/mf-fighting-build-v3';
+const root = '/home/hatch/workspace/mf-fighting-build-v4';
 const framesDir = root + '/playtest-frames';
 const shotsDir = root + '/screenshots';
 fs.mkdirSync(framesDir, { recursive: true });
