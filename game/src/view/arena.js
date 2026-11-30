@@ -60,7 +60,7 @@ export function drawStage(ctx, stage, step, seed = 1) {
   // Drifting embers, always behind the fighters.
   for (const e of EMBERS) {
     const y = e.y - ((step * e.v + e.ph * 40) % 520);
-    const a = 0.25 + 0.35 * Math.abs(Math.sin(step * 0.02 + e.ph));
+    const a = 0.35 + 0.40 * Math.abs(Math.sin(step * 0.02 + e.ph));
     ctx.globalAlpha = a;
     ctx.fillStyle = '#ffb347';
     ctx.fillRect(e.x, y < 60 ? y + 520 : y, e.s, e.s);
@@ -80,7 +80,7 @@ function drawLanternRow(ctx, stage, step, yBase, sag, count, r, alpha) {
     const x = t * VIEW_W;
     const y = yBase + Math.sin(t * Math.PI) * sag;
     const sway = Math.sin(step * 0.02 + i * 2) * 2;
-    ctx.globalAlpha = alpha * 0.28;
+    ctx.globalAlpha = alpha * 0.40;
     const glow = ctx.createRadialGradient(x + sway, y + 12, 2, x + sway, y + 12, 34);
     glow.addColorStop(0, stage.lantern);
     glow.addColorStop(1, 'rgba(0,0,0,0)');
@@ -135,7 +135,7 @@ function drawBanners(ctx, stage, step) {
 // rooftops — heads and shoulders only, behind the fighters' feet.
 function drawCrowd(ctx, seed) {
   const rng = makeRng(seed * 57 + 3);
-  ctx.fillStyle = 'rgba(8,5,8,0.6)';
+  ctx.fillStyle = 'rgba(8,5,8,0.5)';
   for (let i = 0; i < 16; i += 1) {
     const x = 30 + rng() * (VIEW_W - 60);
     const h = 34 + rng() * 22;
@@ -152,7 +152,7 @@ function drawCrowd(ctx, seed) {
       ctx.beginPath();
       ctx.arc(x + w / 2 + 8, 468 - h / 2, 4, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = 'rgba(8,5,8,0.6)';
+      ctx.fillStyle = 'rgba(8,5,8,0.5)';
     }
   }
 }
@@ -206,15 +206,15 @@ function drawBridge(ctx, stage) {
   }
   ctx.globalAlpha = 1;
   // Water shimmer below the bridge line.
-  ctx.fillStyle = 'rgba(127,212,200,0.10)';
+  ctx.fillStyle = 'rgba(127,212,200,0.16)';
   for (let x = 0; x < VIEW_W; x += 90) ctx.fillRect(x, 540, 54, 3);
 }
 
 function drawRooftop(ctx, stage) {
-  ctx.fillStyle = '#1c0f22';
+  ctx.fillStyle = '#2a1836';
   ctx.fillRect(0, 470, VIEW_W, 142);
   ctx.fillStyle = stage.accent;
-  ctx.globalAlpha = 0.35;
+  ctx.globalAlpha = 0.45;
   for (let x = 90; x < VIEW_W; x += 170) {
     ctx.beginPath(); ctx.arc(x, 470, 26, Math.PI, 0); ctx.fill();
   }

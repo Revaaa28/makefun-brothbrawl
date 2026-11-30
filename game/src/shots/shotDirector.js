@@ -75,8 +75,9 @@ function stageCover(game, seed) {
   // second burst offset toward the victim's chest.
   ageSparks(game.feel.sparks, 9);
   const cx = (a.x + b.x) / 2;
-  spawnStar(game.feel.sparks, cx, FLOOR_Y - 150, '#fff3d6', 26);
-  spawnBurst(game.feel.sparks, b.x - 30, FLOOR_Y - 150, '#ffd23c', 10, 4);
+  // v3: bigger star + burst so the impact reads at contact-sheet size.
+  spawnStar(game.feel.sparks, cx, FLOOR_Y - 150, '#fff3d6', 32);
+  spawnBurst(game.feel.sparks, b.x - 30, FLOOR_Y - 150, '#ffd23c', 14, 4);
   ageSparks(game.feel.sparks, 3);
   // Re-place the narration so nothing collides: the plaque box (centred on
   // BULUK, y ~314-372) used to swallow the COUNTER! callout, and the
@@ -84,15 +85,17 @@ function stageCover(game, seed) {
   // COUNTER! goes left of the plaque, above MEI, in empty sky; the damage
   // number stays at the contact point.
   clearCallouts(game.feel.callouts);
-  addCallout(game.feel.callouts, 'COUNTER!', 470, 320, '#ff5a3c', 40);
+  // v3: callouts upsized (48/40/30) with the same positions — unmissable
+  // at contact size, still clear of the plaque and of each other.
+  addCallout(game.feel.callouts, 'COUNTER!', 455, 320, '#ff5a3c', 48);
   // The damage number sits on the victim's chest, clear of the combo
   // callout: the longer "3 HITS! · 41 DMG" text now spans wider.
-  addCallout(game.feel.callouts, `-${landed.damage}`, cx + 110, FLOOR_Y - 210, '#ffe9a8', 34);
+  addCallout(game.feel.callouts, `-${landed.damage}`, cx + 110, FLOOR_Y - 210, '#ffe9a8', 40);
   // Combo count lives in the floating callouts only (HUD no longer draws
   // it) — put it back at its feel-director spot, under the plaque, with
   // the combo's damage total so the hit reads as a scored sequence.
   // Centred left of the contact point so it never touches the -18 number.
-  addCallout(game.feel.callouts, `${a.combo} HITS! · ${a.comboDamage} DMG`, cx - 160, FLOOR_Y - 210, '#7fd4c8', 26);
+  addCallout(game.feel.callouts, `${a.combo} HITS! · ${a.comboDamage} DMG`, cx - 160, FLOOR_Y - 210, '#7fd4c8', 30);
   // Keep the narration, drop nothing else; freeze the frame.
   game.frozen = true;
   game.shotReady = true;
@@ -193,13 +196,17 @@ function stageTitle(game, seed) {
   }
   // One narration, not three: clear the feel handler's BLOCKED/chip lines
   // and write the block as a single pair of callouts.
+  // v3: the block is the dominant element now — bigger star + burst, and
+  // callouts upsized (42/32) so BLOCKED + the chip number read in under
+  // 2 seconds at contact size. A second burst leans toward MEI's guard.
   clearCallouts(game.feel.callouts);
   const cx = (a.x + b.x) / 2;
-  spawnStar(game.feel.sparks, cx, FLOOR_Y - 150, '#7ec8ff', 24);
-  spawnBurst(game.feel.sparks, cx, FLOOR_Y - 150, '#7ec8ff', 8, 4);
+  spawnStar(game.feel.sparks, cx, FLOOR_Y - 150, '#7ec8ff', 36);
+  spawnBurst(game.feel.sparks, cx, FLOOR_Y - 150, '#7ec8ff', 14, 5);
+  spawnBurst(game.feel.sparks, a.x + 40, FLOOR_Y - 150, '#9ed8ff', 8, 3);
   ageSparks(game.feel.sparks, 4);
-  addCallout(game.feel.callouts, 'BLOCKED! · PUNISH!', 640, 184, '#7ec8ff', 30);
-  addCallout(game.feel.callouts, `chip -${blocked.chip}`, cx, FLOOR_Y - 200, '#ffe9a8', 24);
+  addCallout(game.feel.callouts, 'BLOCKED! · PUNISH!', 640, 188, '#7ec8ff', 36);
+  addCallout(game.feel.callouts, `chip -${blocked.chip}`, cx, FLOOR_Y - 200, '#ffe9a8', 32);
   game.ui.menuIndex = 2; // CAMPAIGN highlighted
   game.ui.difficulty = 'Normal';
   game.ui.campaignRung = 2; // CILI, MEI beaten; KUKUS next; BULUK locked

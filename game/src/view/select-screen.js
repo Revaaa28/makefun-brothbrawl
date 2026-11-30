@@ -32,7 +32,7 @@ function statBar(ctx, x, y, w, label, value, max) {
 }
 
 export function drawSelectScreen(ctx, ui, step) {
-  ctx.fillStyle = '#140b06';
+  ctx.fillStyle = '#1d1109';
   ctx.fillRect(0, 0, VIEW_W, 720);
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffd23c';
@@ -50,7 +50,7 @@ export function drawSelectScreen(ctx, ui, step) {
     const p1Locked = ui.p1Locked === i;
     const p2Locked = ui.p2Locked === i;
 
-    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    ctx.fillStyle = 'rgba(255,255,255,0.09)';
     ctx.fillRect(x, y, CARD_W, CARD_H);
     ctx.strokeStyle = p1Locked || p2Locked ? def.color : 'rgba(255,255,255,0.25)';
     ctx.lineWidth = p1Here || p2Here ? 4 : 2;

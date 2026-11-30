@@ -26,18 +26,30 @@ export function emptyIntent() {
 
 // Tracks the physical keyboard and hands out one fresh intent per step.
 // Pressed edges are consumed exactly once, even when several fixed steps
-// run inside one animation frame.
+// run inside one animation frame. `pressed` is a QUEUE, not a set: two
+// fast physical presses of the same key are two entries, so a double-tap
+// in the menus moves two slots instead of one being eaten (v3 fix — the
+// set version dropped the second press whenever both keydowns landed
+// before the next read, and the playtest's D,D,F then locked CILI).
 export class Keyboard {
   constructor() {
     this.down = new Set();
-    this.pressed = new Set();
+    this.pressed = [];
     this.onKeyDown = (e) => {
       if (e.repeat) return;
       this.down.add(e.code);
-      this.pressed.add(e.code);
+      this.pressed.push(e.code);
     };
     this.onKeyUp = (e) => { this.down.delete(e.code); };
-    this.onBlur = () => { this.down.clear(); this.pressed.clear(); };
+    this.onBlur = () => { this.down.clear(); this.pressed.length = 0; };
+  }
+
+  // Take one queued edge for a code, if any.
+  take(code) {
+    const i = this.pressed.indexOf(code);
+    if (i === -1) return false;
+    this.pressed.splice(i, 1);
+    return true;
   }
 
   attach() {
@@ -59,19 +71,16 @@ export class Keyboard {
     const intent = emptyIntent();
     intent.left = this.down.has(keys.left);
     intent.right = this.down.has(keys.right);
-    intent.jump = this.pressed.has(keys.jump);
+    intent.jump = this.take(keys.jump);
     intent.guard = this.down.has(keys.guard);
-    for (const f of ACTION_FIELDS) intent[f] = this.pressed.has(keys[f]);
-    this.pressed.delete(keys.jump);
-    for (const f of ACTION_FIELDS) this.pressed.delete(keys[f]);
+    for (const f of ACTION_FIELDS) intent[f] = this.take(keys[f]);
     return intent;
   }
 
   // One-shot UI keys (menus): true once per physical press.
   wasPressed(code) {
-    if (this.pressed.has(code)) { this.pressed.delete(code); return true; }
-    return false;
+    return this.take(code);
   }
 
-  clearPressed() { this.pressed.clear(); }
+  clearPressed() { this.pressed.length = 0; }
 }

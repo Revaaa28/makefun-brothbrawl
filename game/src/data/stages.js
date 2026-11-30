@@ -8,12 +8,12 @@ export const STAGES = [
   },
   {
     id: 'bridge', name: 'Lantern Bridge',
-    skyTop: '#0f2233', skyBot: '#274b5e', floor: '#1d2f38', floorLine: '#4a7a8a',
+    skyTop: '#173550', skyBot: '#3d6e82', floor: '#28444f', floorLine: '#5d93a5',
     lantern: '#ffd23c', accent: '#7fd4c8', props: 'bridge',
   },
   {
     id: 'rooftop', name: 'Rooftop Cauldron',
-    skyTop: '#1c1030', skyBot: '#5e2b4a', floor: '#2c1a26', floorLine: '#8a5a7a',
+    skyTop: '#2b1a4c', skyBot: '#7d3f63', floor: '#3d2536', floorLine: '#a3708f',
     lantern: '#ff5a7a', accent: '#b3a8e8', props: 'rooftop',
   },
 ];

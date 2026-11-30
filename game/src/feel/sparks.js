@@ -66,3 +66,16 @@ export function drawSparks(ctx, sparks) {
     drawStar(ctx, st.x, st.y, st.radius, st.color, Math.max(0, st.life / st.maxLife));
   }
 }
+
+// The block echo: a glow + impact star drawn ABOVE the title panels, so
+// the block reads at contact-sheet size even where the UI veils the fight
+// underneath. Used only by the title shot's live block freeze.
+export function drawBlockEcho(ctx, x, y) {
+  const glow = ctx.createRadialGradient(x, y, 4, x, y, 130);
+  glow.addColorStop(0, 'rgba(126,200,255,0.55)');
+  glow.addColorStop(1, 'rgba(126,200,255,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(x - 130, y - 130, 260, 260);
+  drawStar(ctx, x, y, 40, '#9ed8ff', 0.95);
+  drawStar(ctx, x, y, 22, '#ffffff', 0.9);
+}

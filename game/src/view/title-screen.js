@@ -17,12 +17,15 @@ export function drawTitleScreen(ctx, ui, step, opts = {}) {
     // the title shot, where a blocked heavy freezes behind the menu). The
     // panels are translucent so the guard arc, sparks and callouts read
     // through, and the text stays on top, crisp.
-    ctx.fillStyle = 'rgba(20,11,6,0.45)';
+    // v3: panels thinned (0.48 -> 0.30) so the block freeze — guard arc,
+    // fighters' bodies — reads through instead of sitting under a veil.
+    // The block echo (glow + star) is drawn above the panels in main.js.
+    ctx.fillStyle = 'rgba(20,11,6,0.35)';
     ctx.fillRect(0, 0, VIEW_W, 162);
-    ctx.fillStyle = 'rgba(20,11,6,0.48)';
+    ctx.fillStyle = 'rgba(20,11,6,0.30)';
     ctx.fillRect(64, 190, 452, 340);
     ctx.fillRect(588, 190, 628, 340);
-    ctx.fillStyle = 'rgba(20,11,6,0.55)';
+    ctx.fillStyle = 'rgba(20,11,6,0.45)';
     ctx.fillRect(0, 534, VIEW_W, 186);
   } else {
     ctx.fillStyle = '#140b06';

@@ -16,7 +16,7 @@ import { makeIntents, updateIntents, plaqueFor } from './ai/intents.js';
 import { makeHabits, noteMove, noteGuard, tellLine } from './ai/habits.js';
 import { makeHitstop, isFrozen, tickHitstop } from './feel/hitstop.js';
 import { makeShake, shakeOffset, tickShake, addShake } from './feel/shake.js';
-import { makeSparks, stepSparks, drawSparks } from './feel/sparks.js';
+import { makeSparks, stepSparks, drawSparks, drawBlockEcho } from './feel/sparks.js';
 import { makeCallouts, stepCallouts, drawCallouts } from './feel/callouts.js';
 import { handleFeelEvent } from './feel/feelDirector.js';
 import { drawStage } from './view/arena.js';
@@ -401,6 +401,9 @@ function render() {
       drawFighter(ctx, b, { step: s, scale: 1.15 });
       drawSparks(ctx, game.feel.sparks);
       drawTitleScreen(ctx, game.ui, s, { backdrop: true });
+      // v3: the block echo sits above the panels — glow + star at the
+      // contact point, so BLOCKED reads in under 2 seconds at contact size.
+      drawBlockEcho(ctx, (a.x + b.x) / 2, FLOOR_Y - 150);
       // The narration floats above the UI, or the translucent panels dim it.
       drawCallouts(ctx, game.feel.callouts);
     } else {
